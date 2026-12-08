@@ -1,13 +1,13 @@
 # yi-wechat
 
-把 Yi 的 `agent.omp` 输出转发到微信,并把收到的微信消息发布回 Yi。基于
+把 Yi 的 `agent.omp` 输出转发到微信,并把收到的微信消息发布回 Yi;文本消息还会再发一条 `agent.run` 触发 omp,形成微信 ↔ omp 的闭环。基于
 [corespeed-io/wechatbot](https://github.com/corespeed-io/wechatbot) 的
 `@wechatbot/wechatbot` iLink SDK。
 
 ```
-Yi ──(agent.omp)──▶ yi-wechat ──▶ 微信用户
- ▲                       │
- └──(wechat.received)◀───┘
+微信用户 ──消息──▶ yi-wechat ──(agent.run, 按用户派生 session)──▶ yi-omp-agent
+   ▲                                                                    │
+   └──────────────(agent.omp)──────────── yi-wechat ◀──────────────────┘
 ```
 
 单文件 Bun 脚本,`make` 会把它编译成独立的 `yi-wechat` 二进制(依赖已打包,
@@ -55,6 +55,7 @@ yi-wechat init
 | `types` | `agent.omp` | 精确订阅;成功和失败都是这个类型 |
 | `source` | `wechat` | 发布收到的微信消息时的来源 |
 | `incoming_type` | `wechat.received` | 收到微信消息发布成什么类型 |
+| `trigger_type` | `agent.run` | 收到文本消息时再发一条这个类型触发 omp;留空关闭 |
 | `target` | 空 | 默认收件人;空则用最近一个发消息的人 |
 | `storage_dir` | `~/.wechatbot` | SDK 凭据与 context_token |
 | `prefix` | 空 | 转发文本前缀 |
@@ -69,6 +70,7 @@ consumer = yi-wechat
 types = agent.omp
 source = wechat
 incoming_type = wechat.received
+trigger_type = agent.run
 target =
 storage_dir = ~/.wechatbot
 prefix =
@@ -97,9 +99,14 @@ journalctl --user -u yi-wechat -f
 - `skip_history = true` 时,首次注册会先把已有的 `agent.omp` 事件逐条 ack
   跳过,不会把历史输出补发到微信。
 - 收到微信消息时:更新默认收件人(持久化到
-  `~/.local/state/yi-wechat/target`),并把消息发布成
-  `wechat.received`,data 里带 `text`、`user_id`、`message_id`、
-  `content_type`、`raw_text`。
+  `~/.local/state/yi-wechat/target`),把消息发布成
+  `wechat.received`(data 带 `text`、`user_id`、`message_id`、
+  `content_type`、`raw_text`),并在 `trigger_type` 非空、消息是文本时
+  再发布一条 `agent.run` 触发 omp。
+- `agent.run` 带 `data.session`:由微信 `user_id` 哈希出的稳定小写 UUID,
+  所以同一个微信用户和 omp 的对话会连续;omp 的结果以 `agent.omp` 回来,
+  再被转发给微信。转发出去的消息不会被当成新输入,不会形成无限循环。
+- 图片/文件/语音只记录 `wechat.received`,不触发 omp(第一版只处理文本)。
 
 ### 微信侧限制
 

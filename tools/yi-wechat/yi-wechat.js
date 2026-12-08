@@ -21,6 +21,7 @@ const DEFAULTS = {
   patterns: "",
   source: "wechat",
   incoming_type: "wechat.received",
+  trigger_type: "agent.run",
   target: "",
   storage_dir: "~/.wechatbot",
   prefix: "",
@@ -168,6 +169,7 @@ class Config {
     this.patterns = [];
     this.source = DEFAULTS.source;
     this.incomingType = DEFAULTS.incoming_type;
+    this.triggerType = DEFAULTS.trigger_type;
     this.target = "";
     this.storageDir = expandHome(DEFAULTS.storage_dir);
     this.prefix = DEFAULTS.prefix;
@@ -180,7 +182,7 @@ class Config {
     const values = fs.existsSync(file) ? readIni(file, true) : {};
     if (!fs.existsSync(file) && required) throw new ConfigError(`cannot read config ${file}`);
     this.path = file;
-    const known = new Set(["consumer", "types", "patterns", "source", "incoming_type", "target", "storage_dir", "prefix", "poll_timeout", "skip_history", "dry_run"]);
+    const known = new Set(["consumer", "types", "patterns", "source", "incoming_type", "trigger_type", "target", "storage_dir", "prefix", "poll_timeout", "skip_history", "dry_run"]);
     for (const key of Object.keys(values)) {
       if (!known.has(key)) throw new ConfigError(`${file}: unknown key '${key}'`);
     }
@@ -193,6 +195,7 @@ class Config {
     }
     this.source = (values.source || DEFAULTS.source).trim();
     this.incomingType = (values.incoming_type || DEFAULTS.incoming_type).trim();
+    this.triggerType = (values.trigger_type === undefined ? DEFAULTS.trigger_type : values.trigger_type).trim();
     if (!this.source || !this.incomingType) throw new ConfigError("source and incoming_type must not be empty");
     this.target = (values.target || "").trim();
     this.storageDir = expandHome((values.storage_dir || DEFAULTS.storage_dir).trim());
@@ -361,6 +364,12 @@ function describeEvent(event) {
   };
 }
 
+function sessionForUser(userId) {
+  const hash = crypto.createHash("sha256").update(`yi-wechat:${userId}`).digest("hex");
+  const variant = ((Number.parseInt(hash[16], 16) & 0x3) | 0x8).toString(16);
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-${variant}${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+}
+
 function makeWechatEvent(cfg, msg) {
   const text = flatten(msg.text || "");
   return {
@@ -374,6 +383,7 @@ function makeWechatEvent(cfg, msg) {
       user_id: msg.userId || "",
       message_id: msg.messageId || "",
       content_type: msg.type || "text",
+      session: msg.userId ? sessionForUser(msg.userId) : null,
     },
   };
 }
@@ -474,6 +484,28 @@ async function runDaemon(cfg) {
         log(`published ${cfg.incomingType} from ${msg.userId}`);
       } else {
         log(`cannot publish incoming message from ${msg.userId}`);
+      }
+
+      const text = flatten(msg.text || "");
+      if (cfg.triggerType && msg.type === "text" && text) {
+        const trigger = {
+          id: randomId(),
+          source: cfg.source,
+          types: [cfg.triggerType],
+          time: utcNow(),
+          data: {
+            text,
+            user_id: msg.userId || "",
+            message_id: msg.messageId || "",
+            via: "wechat",
+            session: msg.userId ? sessionForUser(msg.userId) : null,
+          },
+        };
+        if (await publish(cfg, trigger)) {
+          log(`published ${cfg.triggerType} from ${msg.userId}`);
+        } else {
+          log(`cannot publish ${cfg.triggerType} from ${msg.userId}`);
+        }
       }
     } catch (error) {
       log(`incoming handler failed: ${error.message}`);
@@ -667,6 +699,7 @@ function writeToolConfig(cfg, values) {
     "patterns = ",
     `source = ${values.source}`,
     `incoming_type = ${values.incomingType}`,
+    `trigger_type = ${values.triggerType}`,
     `target = ${values.target}`,
     `storage_dir = ${values.storageDir}`,
     `prefix = ${values.prefix}`,
@@ -792,9 +825,10 @@ async function runInit() {
     const target = await readAnswer(input, "默认微信 target(可空)", cfg.target || "");
     const storageDir = await readAnswer(input, "凭据目录 storage_dir", cfg.storageDir);
     const incomingType = await readAnswer(input, "收到微信消息的类型 incoming_type", cfg.incomingType);
+    const triggerType = await readAnswer(input, "触发 omp 的类型 trigger_type(可空)", cfg.triggerType);
     const prefix = await readAnswer(input, "转发前缀 prefix", cfg.prefix);
 
-    writeToolConfig(cfg, { consumer, types, source: cfg.source, incomingType, target, storageDir, prefix });
+    writeToolConfig(cfg, { consumer, types, source: cfg.source, incomingType, triggerType, target, storageDir, prefix });
     log(`wrote ${toolConfigPath()}`);
 
     const answer = (await readAnswer(input, "部署为 systemd user 服务? (y/N)", "N")).toLowerCase();
@@ -819,6 +853,7 @@ function printCheck(cfg, loaded) {
   console.log(`patterns     = ${cfg.patterns.join(",") || "(none)"}`);
   console.log(`source       = ${cfg.source}`);
   console.log(`incoming     = ${cfg.incomingType}`);
+  console.log(`trigger      = ${cfg.triggerType || "(disabled)"}`);
   console.log(`target       = ${cfg.target || "(last sender)"}`);
   console.log(`storage_dir  = ${cfg.storageDir}`);
   console.log(`credentials  = ${fs.existsSync(creds) ? "present" : "missing (run login)"}`);

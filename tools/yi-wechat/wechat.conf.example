@@ -12,6 +12,9 @@ types = agent.omp
 source = wechat
 incoming_type = wechat.received
 
+# 收到文本消息时再发布一条这个类型来触发 omp(留空则不触发)。
+trigger_type = agent.run
+
 # 默认收件人 user_id;留空则使用最近一个给 bot 发消息的人。
 target =
 
