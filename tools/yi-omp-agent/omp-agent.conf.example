@@ -6,7 +6,7 @@
 # data.instruction)作为指令,调用 omp。
 # 生产者:把输出发布成 result_type,失败发布成 error_type。
 
-consumer = omp-agent
+consumer = agent.omp
 patterns = ^agent\.
 # types = agent.run          # 可选的精确类型,和 patterns 取并集
 

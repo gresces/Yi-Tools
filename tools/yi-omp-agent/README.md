@@ -96,7 +96,7 @@ yi-omp-agent init
 
 | 键 | 默认 |
 |---|---|
-| `consumer` | `omp-agent` |
+| `consumer` | `agent.omp` |
 | `patterns` | `^agent\.` |
 | `command` | 存在 `~/.bun/bin/omp` 时用它,否则 `omp` |
 | `args` | `--print --mode text` |
@@ -116,7 +116,7 @@ printf 'http\n127.0.0.1\n9092\n%s\nomp-agent\n^agent\\.\n/home/agent/.bun/bin/om
 
 ```ini
 # ~/.config/yi/omp-agent.conf
-consumer = omp-agent
+consumer = agent.omp
 patterns = ^agent\.
 # types = agent.run
 

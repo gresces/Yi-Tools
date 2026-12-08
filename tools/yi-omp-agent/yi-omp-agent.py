@@ -28,7 +28,7 @@ UUID_RE = re.compile(
 )
 
 DEFAULTS = {
-    "consumer": "omp-agent",
+    "consumer": "agent.omp",
     "patterns": r"^agent\.",
     "types": "",
     "command": "",
