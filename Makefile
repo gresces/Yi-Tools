@@ -1,4 +1,4 @@
-TOOLS := yi-niri yi-mail yi-timer yi-pi-agent
+TOOLS := yi-niri yi-mail yi-timer yi-pi-agent yi-omp-agent
 
 .PHONY: all install uninstall clean test help $(TOOLS)
 

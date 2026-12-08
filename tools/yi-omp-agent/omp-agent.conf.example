@@ -1,0 +1,29 @@
+# ~/.config/yi/omp-agent.conf —— yi-omp-agent
+#
+# 总线地址与令牌不在这里,由 `yi-omp-agent init` 写入 ~/.config/yi/bus.conf。
+#
+# 消费者:订阅 types/patterns 命中的事件,取 data.text(或 data.prompt /
+# data.instruction)作为指令,调用 omp。
+# 生产者:把输出发布成 result_type,失败发布成 error_type。
+
+consumer = omp-agent
+patterns = ^omp-agent\.
+# types = omp-agent.run          # 可选的精确类型,和 patterns 取并集
+
+# omp 命令与参数(init 会尝试补成 ~/.bun/bin/omp 的绝对路径)
+command = /home/agent/.bun/bin/omp
+args = --print --mode text
+
+workdir = ~/.local/state/yi-omp-agent/work
+timeout = 300                   # 单次 omp 的超时秒数
+max_output = 20000              # 发布时截断的输出字节数
+poll_timeout = 25               # 长轮询秒数
+skip_history = true             # 新建消费者时先 ack 掉已有历史,不重放
+
+# 默认 session;请求里的 data.session 会覆盖它。
+# omp 的 --session-id 只接受小写 UUID,例如 11111111-1111-4111-8111-111111111111。
+session =
+
+result_type = omp-agent.result
+error_type = omp-agent.error
+source = omp-agent

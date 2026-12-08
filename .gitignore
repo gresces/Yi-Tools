@@ -2,3 +2,5 @@
 /tools/yi-mail/yi-mail
 /tools/yi-timer/yi-timer
 /tools/yi-pi-agent/yi-pi-agent
+__pycache__/
+*.pyc
