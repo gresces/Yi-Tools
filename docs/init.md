@@ -88,6 +88,7 @@ token = 你的令牌
 | `yi-niri` | `~/.config/yi/niri.conf` | `source`、`timeout_ms` |
 | `yi-mail` | `~/.config/yi/mail.conf` | `[account:名字]` 段与 `interval` 等全局项 |
 | `yi-omp-agent` | `~/.config/yi/omp-agent.conf` | 消费者、命令、session、结果类型 |
+| `yi-wechat` | `~/.config/yi/wechat.conf` | 消费者、转发目标、凭据目录 |
 
 旧版的 `url` / `token` 如果还留在工具配置里,`init` 会把它们迁移到 `bus.conf`
 并删掉旧键,账户和其他全局设置保持不变。

@@ -4,3 +4,5 @@
 /tools/yi-pi-agent/yi-pi-agent
 __pycache__/
 *.pyc
+/tools/yi-wechat/yi-wechat
+node_modules/

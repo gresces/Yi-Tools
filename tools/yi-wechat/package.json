@@ -1,0 +1,9 @@
+{
+  "name": "yi-wechat",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@wechatbot/wechatbot": "^2.4.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

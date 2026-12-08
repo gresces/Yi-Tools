@@ -1,0 +1,26 @@
+# ~/.config/yi/wechat.conf —— yi-wechat
+#
+# 总线地址与令牌不在这里,由 `yi-wechat init` 写入 ~/.config/yi/bus.conf。
+#
+# 转发:订阅 types(默认 agent.omp),把 data.text 发到微信。
+# 接收:微信消息发布成 incoming_type(默认 wechat.received)。
+
+consumer = yi-wechat
+types = agent.omp
+# patterns =                     # 可选,Go RE2 正则;和 types 取并集
+
+source = wechat
+incoming_type = wechat.received
+
+# 默认收件人 user_id;留空则使用最近一个给 bot 发消息的人。
+target =
+
+# @wechatbot/wechatbot 的凭据与 context_token 目录(扫码登录后生成)。
+storage_dir = ~/.wechatbot
+
+# 转发时加在文本前面的前缀;空表示原样。
+prefix =
+
+poll_timeout = 25
+skip_history = true             # 新建消费者时先 ack 掉已有历史,不重放
+dry_run = false                 # true 时不连接微信,只把要发的内容写日志

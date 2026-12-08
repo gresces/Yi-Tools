@@ -1,0 +1,18 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "yi-wechat",
+      "dependencies": {
+        "@wechatbot/wechatbot": "^2.4.0",
+        "qrcode-terminal": "^0.12.0",
+      },
+    },
+  },
+  "packages": {
+    "@wechatbot/wechatbot": ["@wechatbot/wechatbot@2.4.0", "", {}, "sha512-RETy65hN/FHZfVupLf7KT+ZUIcBOiVy7SO+gczQeO9b5fGUN85BSaOHjsoCAWySiTNPgSJAxZ6GHlC4Bi9pKwQ=="],
+
+    "qrcode-terminal": ["qrcode-terminal@0.12.0", "", { "bin": { "qrcode-terminal": "./bin/qrcode-terminal.js" } }, "sha512-EXtzRZmC+YGmGlDFbXKxQiMZNwCLEO6BANKXG4iCtSIM0yqc/pappSx3RIKr4r0uh5JsBckOXeKrB3Iz7mdQpQ=="],
+  }
+}

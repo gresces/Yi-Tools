@@ -1,0 +1,14 @@
+[Unit]
+Description=Yi WeChat bridge (agent.omp -> WeChat)
+Documentation=https://github.com/gresces/Yi-Tools/blob/main/tools/yi-wechat/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/yi-wechat
+Restart=on-failure
+RestartSec=15s
+
+[Install]
+WantedBy=default.target
