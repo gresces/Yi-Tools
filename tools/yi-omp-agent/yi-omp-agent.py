@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""yi-omp-agent — consume omp-agent.* events, run oh-my-pi, publish results.
+"""yi-omp-agent — consume agent.* events, run oh-my-pi, publish agent.omp.
 
 Mirrors yi-pi-agent. Python 3 standard library only, so it runs on hosts
 without C development headers.
@@ -29,7 +29,7 @@ UUID_RE = re.compile(
 
 DEFAULTS = {
     "consumer": "omp-agent",
-    "patterns": r"^omp-agent\.",
+    "patterns": r"^agent\.",
     "types": "",
     "command": "",
     "args": "--print --mode text",
@@ -39,8 +39,8 @@ DEFAULTS = {
     "poll_timeout": 25,
     "skip_history": True,
     "session": "",
-    "result_type": "omp-agent.result",
-    "error_type": "omp-agent.error",
+    "result_type": "agent.omp",
+    "error_type": "agent.omp",
     "source": "omp-agent",
 }
 
@@ -510,8 +510,10 @@ def build_event(cfg, event, published_type, result, prompt, session,
     data["duration_ms"] = result["duration_ms"]
     if result["success"]:
         data["truncated"] = result["truncated"]
+        data["status"] = "ok"
     else:
         data["timed_out"] = result["timed_out"]
+        data["status"] = "error"
     data["session"] = session if session else None
     data["session_source"] = session_source
 

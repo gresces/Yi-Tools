@@ -1,12 +1,12 @@
 # yi-omp-agent
 
 把 Yi 事件总线接到 [oh-my-pi (omp)](https://github.com/badlogic/pi) 编码代理上:
-消费 `omp-agent.*` 事件里的指令,调用 `omp`,再把输出发布回总线。
+消费 `agent.*` 事件里的指令,调用 `omp`,再把输出发布回总线。
 
 ```
-Yi  ──(omp-agent.*)──▶  yi-omp-agent  ──▶  omp --print ...
- ^                          │
- └──── omp-agent.result ◀───┘
+Yi  ──(agent.*)──▶  yi-omp-agent  ──▶  omp --print ...
+ ^                       │
+ └──── agent.omp ◀───────┘
 ```
 
 单文件 **Python 3**(只用标准库),不需要编译,适合没有 C 开发头文件的机器。
@@ -26,7 +26,7 @@ Yi  ──(omp-agent.*)──▶  yi-omp-agent  ──▶  omp --print ...
 {
   "id": "…",
   "source": "web",
-  "types": ["omp-agent.run"],
+  "types": ["agent.run"],
   "time": "2026-12-08T12:00:00Z",
   "data": {
     "text": "用一句话总结今天的待办",
@@ -45,30 +45,32 @@ Yi  ──(omp-agent.*)──▶  yi-omp-agent  ──▶  omp --print ...
 ```json
 {
   "source": "omp-agent",
-  "types": ["omp-agent.result"],
+  "types": ["agent.omp"],
   "data": {
     "text": "用一句话总结今天的待办 → …",
     "request_id": "…",
     "request_source": "web",
-    "request_types": ["omp-agent.run"],
+    "request_types": ["agent.run"],
     "prompt": "用一句话总结今天的待办",
     "output": "…",
     "exit_code": 0,
     "duration_ms": 2345,
     "truncated": false,
     "session": "11111111-1111-4111-8111-111111111111",
-    "session_source": "request"
+    "session_source": "request",
+    "status": "ok"
   }
 }
 ```
 
-失败(非零退出、超时、命令不存在)发 `omp-agent.error`,`data` 里带
+失败(非零退出、超时、命令不存在)同样发 `agent.omp`,但 `status` 为 `error`,`data` 里带
 `error`、`stderr`、`exit_code`、`duration_ms`、`timed_out`;同样带
 `session` / `session_source`。
 
 - 结果 `id` 由 `source + type + 请求 id` 派生,重投时 Yi 会去重。
 - 发布成功才 ack 原事件;发布失败会 nack。
-- `result_type` / `error_type` 命中的事件会被直接 ack 跳过,避免自己消费自己。
+- `result_type` / `error_type`(默认都是 `agent.omp`)命中的事件会被直接 ack 跳过,
+  避免自己消费自己;给这个引擎发请求请用别的 `agent.*` 类型(例如 `agent.run`)。
 - `text` 是 `prompt → output`(失败时 `prompt → error`)的一行摘要,空白已压缩,
   前端内容列直接显示。
 
@@ -95,7 +97,7 @@ yi-omp-agent init
 | 键 | 默认 |
 |---|---|
 | `consumer` | `omp-agent` |
-| `patterns` | `^omp-agent\.` |
+| `patterns` | `^agent\.` |
 | `command` | 存在 `~/.bun/bin/omp` 时用它,否则 `omp` |
 | `args` | `--print --mode text` |
 | `workdir` | `~/.local/state/yi-omp-agent/work` |
@@ -106,7 +108,7 @@ yi-omp-agent init
 
 ```sh
 # 协议/主机/端口/令牌,然后消费者、模式、命令、参数、目录、超时、session、是否部署
-printf 'http\n127.0.0.1\n9092\n%s\nomp-agent\n^omp-agent\\.\n/home/agent/.bun/bin/omp\n--print --mode text\n\n300\n\nn\n' "$TOKEN" \
+printf 'http\n127.0.0.1\n9092\n%s\nomp-agent\n^agent\\.\n/home/agent/.bun/bin/omp\n--print --mode text\n\n300\n\nn\n' "$TOKEN" \
   | yi-omp-agent init
 ```
 
@@ -115,8 +117,8 @@ printf 'http\n127.0.0.1\n9092\n%s\nomp-agent\n^omp-agent\\.\n/home/agent/.bun/bi
 ```ini
 # ~/.config/yi/omp-agent.conf
 consumer = omp-agent
-patterns = ^omp-agent\.
-# types = omp-agent.run
+patterns = ^agent\.
+# types = agent.run
 
 command = /home/agent/.bun/bin/omp
 args = --print --mode text
@@ -127,8 +129,8 @@ max_output = 20000
 poll_timeout = 25
 skip_history = true
 
-result_type = omp-agent.result
-error_type = omp-agent.error
+result_type = agent.omp
+error_type = agent.omp
 source = omp-agent
 ```
 
@@ -166,7 +168,7 @@ journalctl --user -u yi-omp-agent -f
 ```sh
 curl -s -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"id":"01TESTOMP00000000000000000000","source":"cli",
-       "types":["omp-agent.run"],"time":"2026-12-08T12:00:00Z",
+       "types":["agent.run"],"time":"2026-12-08T12:00:00Z",
        "data":{"text":"Reply with exactly: pong"}}' \
   http://127.0.0.1:9092/events
 ```

@@ -16,7 +16,7 @@ yi-<tool> init
 | `yi-mail` | 多个 IMAP 邮箱的新邮件 | C11 | [tools/yi-mail](tools/yi-mail/README.md) |
 | `yi-timer` | 按小时/每天/每周发布定时器事件 | C11 | [tools/yi-timer](tools/yi-timer/README.md) |
 | `yi-pi-agent` | 消费 pi-agent.* 指令,调用 pi 并发布结果 | C11 | [tools/yi-pi-agent](tools/yi-pi-agent/README.md) |
-| `yi-omp-agent` | 消费 omp-agent.* 指令,调用 omp 并发布结果 | Python 3 | [tools/yi-omp-agent](tools/yi-omp-agent/README.md) |
+| `yi-omp-agent` | 消费 agent.* 指令,以 agent.omp 发布结果 | Python 3 | [tools/yi-omp-agent](tools/yi-omp-agent/README.md) |
 
 ```
 Makefile                     顶层入口,依次调用各工具
